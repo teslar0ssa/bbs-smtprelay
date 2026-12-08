@@ -1,0 +1,121 @@
+# bbs-smtprelay configuration
+#
+# Copy this file to relay.conf, edit it, then run:  sudo ./install.sh
+# Re-run install.sh any time you change something here; it is safe to repeat.
+#
+# This file is sourced by bash, so keep the KEY="value" form with no spaces
+# around the equals sign.
+
+# ---------------------------------------------------------------------------
+# Your mail domain(s)
+# ---------------------------------------------------------------------------
+
+# Domain(s) the BBS sends and receives mail for. Space-separated if more than
+# one. The first one is treated as the primary domain.
+MAIL_DOMAINS="yourbbs.org"
+
+# The public hostname of this relay. It must:
+#   - have an A record pointing at this server's public IPv4 address, and
+#   - be the reverse DNS (PTR) name of that address.
+MAIL_HOSTNAME="mx.yourbbs.org"
+
+# Where mail for root/postmaster *on this relay* goes (queue warnings, etc.).
+# Use an address that does not depend on this relay working, e.g. a Gmail box.
+ADMIN_EMAIL="you@example.com"
+
+# Address that receives DMARC aggregate reports. Can be on your BBS domain.
+DMARC_RUA="postmaster@yourbbs.org"
+
+# ---------------------------------------------------------------------------
+# The BBS
+# ---------------------------------------------------------------------------
+
+# The BBS's IP address on its LAN, as seen through the WireGuard tunnel.
+BBS_IP="192.168.1.20"
+
+# Port the BBS's SMTP server listens on for incoming mail. With the tunnel,
+# nothing on the internet reaches this port, so the BBS default (25) is fine.
+BBS_SMTP_PORT="25"
+
+# Port this relay listens on for mail *from* the BBS (plaintext, no auth,
+# only reachable through the tunnel). Point your pfSense NAT rule here.
+BBS_RELAY_PORT="2525"
+
+# ---------------------------------------------------------------------------
+# WireGuard tunnel to the BBS network (pfSense or any WireGuard peer)
+# ---------------------------------------------------------------------------
+
+WG_INTERFACE="wg0"
+WG_LISTEN_PORT="51820"
+WG_TUNNEL_CIDR="10.99.0.0/30"
+WG_EDGE_IP="10.99.0.1"        # this relay's tunnel address
+WG_PEER_IP="10.99.0.2"        # pfSense's tunnel address
+
+# pfSense's WireGuard public key. Leave empty on the first run: install.sh
+# prints this relay's public key, you set up pfSense, then paste pfSense's
+# key here and run install.sh again.
+WG_PEER_PUBKEY=""
+
+# pfSense's public IP. Optional, but lets this relay bring the tunnel back up
+# by itself (e.g. after a reboot) instead of waiting for pfSense to dial in.
+WG_PEER_ENDPOINT_IP=""
+WG_PEER_ENDPOINT_PORT="51820"
+
+# ---------------------------------------------------------------------------
+# Outbound delivery
+# ---------------------------------------------------------------------------
+
+# "direct"    deliver straight to recipients' mail servers. Needs outbound
+#             port 25 open and a clean IP with matching reverse DNS.
+#             Run scripts/preflight.sh to check.
+# "smarthost" hand mail to a relay service (SMTP2GO, Brevo, Amazon SES, ...)
+#             over an authenticated, encrypted connection.
+DELIVERY_MODE="direct"
+
+# Only used when DELIVERY_MODE="smarthost". Port 2525 dodges most VPS
+# providers' outbound SMTP blocks.
+SMARTHOST_HOST="mail.smtp2go.com"
+SMARTHOST_PORT="2525"
+SMARTHOST_USER=""
+SMARTHOST_PASS=""
+
+# ---------------------------------------------------------------------------
+# Behaviour
+# ---------------------------------------------------------------------------
+
+# How long to keep retrying mail the relay cannot deliver (including inbound
+# mail while the BBS is down) before bouncing it.
+QUEUE_LIFETIME="30d"
+
+# "yes": before accepting inbound mail, ask the BBS whether the recipient
+# exists, so the relay never accepts mail it would later bounce to a forged
+# sender (backscatter). Only works if your BBS rejects unknown users at the
+# RCPT TO stage; see docs/testing.md. "no": accept anything @ your domains.
+VERIFY_RECIPIENTS="yes"
+
+# "yes": reject inbound connections from IPs on the Spamhaus ZEN blocklist.
+# Uses a local unbound resolver, because Spamhaus refuses queries that arrive
+# through big public DNS resolvers. Free for non-commercial, low-volume use.
+DNSBL="yes"
+
+# DKIM selector name. Change it (e.g. bbs2) when you rotate keys.
+DKIM_SELECTOR="bbs1"
+
+# "ipv4" is strongly recommended: sending over IPv6 needs its own PTR and SPF
+# entries, and Gmail is stricter about IPv6 senders. "all" enables both.
+INET_PROTOCOLS="ipv4"
+
+# Largest message accepted, in bytes. 25 MB.
+MESSAGE_SIZE_LIMIT="26214400"
+
+# TLS certificate for inbound STARTTLS. Senders rarely verify MX certificates,
+# so the self-signed "snakeoil" pair works. See docs/install.md for certbot.
+TLS_CERT="/etc/ssl/certs/ssl-cert-snakeoil.pem"
+TLS_KEY="/etc/ssl/private/ssl-cert-snakeoil.key"
+
+# "yes": install an nftables ruleset allowing only SSH, SMTP (25), WireGuard,
+# and BBS relay traffic from the tunnel. Say "no" if you manage the firewall
+# yourself (e.g. with a Linode Cloud Firewall), but then make sure
+# BBS_RELAY_PORT is NOT reachable from the internet.
+MANAGE_FIREWALL="yes"
+SSH_PORT="22"

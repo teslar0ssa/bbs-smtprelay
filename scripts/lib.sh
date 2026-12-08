@@ -1,0 +1,54 @@
+# Shared helpers for the scripts in this directory. Source it, don't run it.
+# shellcheck shell=bash source-path=SCRIPTDIR
+
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(dirname "$SCRIPTS_DIR")"
+CONFIG="${CONFIG:-$REPO_DIR/relay.conf}"
+
+if [[ -t 1 ]]; then
+    C_BOLD=$'\e[1m'; C_GREEN=$'\e[32m'; C_YELLOW=$'\e[33m'; C_RED=$'\e[31m'; C_OFF=$'\e[0m'
+else
+    C_BOLD=""; C_GREEN=""; C_YELLOW=""; C_RED=""; C_OFF=""
+fi
+
+PASS=0; FAIL=0; WARN=0
+pass() { printf '  %s[ OK ]%s %s\n' "$C_GREEN" "$C_OFF" "$*"; PASS=$((PASS + 1)); }
+fail() { printf '  %s[FAIL]%s %s\n' "$C_RED" "$C_OFF" "$*"; FAIL=$((FAIL + 1)); }
+note() { printf '  %s[WARN]%s %s\n' "$C_YELLOW" "$C_OFF" "$*"; WARN=$((WARN + 1)); }
+hint() { printf '         %s\n' "$*"; }
+head1() { printf '\n%s%s%s\n' "$C_BOLD" "$*" "$C_OFF"; }
+die()  { printf '%sERROR:%s %s\n' "$C_RED" "$C_OFF" "$*" >&2; exit 1; }
+
+load_config() {
+    [[ -f "$CONFIG" ]] || die "$CONFIG not found (copy relay.conf.example to relay.conf, or set CONFIG=/path)"
+    # shellcheck source=../relay.conf.example
+    source "$CONFIG"
+    PRIMARY_DOMAIN="${MAIL_DOMAINS%% *}"
+    : "${BBS_SMTP_PORT:=25}" "${BBS_RELAY_PORT:=2525}" "${DKIM_SELECTOR:=bbs1}"
+    : "${DELIVERY_MODE:=direct}" "${DMARC_RUA:=postmaster@$PRIMARY_DOMAIN}"
+}
+
+need() {
+    local t
+    for t in "$@"; do
+        command -v "$t" >/dev/null || die "'$t' is not installed (apt install ${PKG_HINT:-bind9-dnsutils swaks})"
+    done
+}
+
+# This machine's public IPv4: $PUBLIC_IP if set, else the source address of
+# the default route (correct on a VPS; behind NAT, set PUBLIC_IP yourself).
+public_ip() {
+    if [[ -n "${PUBLIC_IP:-}" ]]; then echo "$PUBLIC_IP"; return; fi
+    ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}'
+}
+
+is_private_ip() {
+    [[ "$1" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.) ]]
+}
+
+# DKIM public key record (p=...) for a domain, read from the generated key.
+dkim_record() {
+    local f="${KEY_ROOT:-}/etc/opendkim/keys/$1/$DKIM_SELECTOR.txt"
+    [[ -r "$f" ]] || return 1
+    grep -o '"[^"]*"' "$f" | tr -d '"\n'
+}

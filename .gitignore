@@ -1,0 +1,12 @@
+# Your real config holds smarthost credentials. Never commit it.
+relay.conf
+*.local.conf
+
+# Output of install.sh --render-only
+/render/
+/out/
+
+# Editor and OS clutter
+*.swp
+*~
+.DS_Store
