@@ -1,7 +1,9 @@
 # Testing
 
 Test each leg in order. When something fails, the first failing step tells
-you where to look. All commands run on the relay, from the repo directory.
+you where to look. All commands run on the relay, from the repo directory. `$MAIL_LOG` means
+`/var/log/maillog` on AlmaLinux/Rocky and `$MAIL_LOG` on
+Debian/Ubuntu.
 
 ## 1. Tunnel and BBS
 
@@ -30,7 +32,7 @@ If the last one fails, the problem is the tunnel or the pfSense rule on the
 
 ```bash
 ./scripts/test-send.sh inbound sysop@yourbbs.org
-grep tobbs /var/log/postfix.log | tail -3      # look for status=sent
+grep tobbs $MAIL_LOG | tail -3      # look for status=sent
 ```
 
 Check that the message shows up on the BBS.
@@ -42,10 +44,10 @@ After the MX cutover, test from the outside too: send from a Gmail account to
 
 ```bash
 ./scripts/test-send.sh outbound you@gmail.com
-tail -f /var/log/postfix.log
+tail -f $MAIL_LOG
 ```
 
-This sends a message with no `Date` or `Message-ID`, the way old BBS software
+This sends a message with no `Date` or `Message-ID`, the way legacy BBS software
 does, into the BBS listener. In Gmail, open it, choose **Show original**, and
 check:
 
@@ -68,7 +70,7 @@ Send mail from the BBS's own mail system to an outside address and to a
 local user. On the relay:
 
 ```bash
-grep postfix/bbs /var/log/postfix.log | tail     # the BBS connected
+grep postfix/bbs $MAIL_LOG | tail     # the BBS connected
 ```
 
 If the From address looks wrong (no domain, or an internal hostname),

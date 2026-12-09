@@ -34,6 +34,43 @@ open `BBS_RELAY_PORT` to the BBS in the firewall yourself.
 `MANAGE_FIREWALL="no"` lets you manage that by hand. This setup is less
 tested than Option A.
 
+## Which Linux distribution?
+
+The installer supports two families:
+
+| Family | Versions | Notes |
+|---|---|---|
+| **AlmaLinux / Rocky Linux** (and RHEL) | 9, 10 | OpenDKIM and swaks come from EPEL, which the installer enables. SELinux stays enforcing, and firewalld is configured. |
+| **Debian / Ubuntu** | Debian 12, 13; Ubuntu 22.04, 24.04, 26.04 | Everything comes from the standard repositories. |
+
+**Recommendation: AlmaLinux**, version 10 if your provider offers it (9 is
+fine too). For a mail relay, AlmaLinux and Rocky Linux are effectively
+interchangeable. Both rebuild Red Hat Enterprise Linux, release on almost the
+same days, and use the same paths and packages, so this guide works for
+either. The differences:
+
+- **Compatibility promise.** Rocky aims to be bug-for-bug identical to RHEL.
+  Since 2023, AlmaLinux has aimed for application (ABI) compatibility, so it
+  can ship fixes ahead of Red Hat. That matters for vendor software with
+  strict support matrices, not for Postfix and WireGuard.
+- **Older hardware.** AlmaLinux 10 also publishes an x86_64_v2 build for
+  older CPUs that RHEL 10 and Rocky 10 no longer support. That can matter on
+  cheap or older VPS hosts.
+- **Governance.** AlmaLinux is run by a non-profit foundation with a
+  community-elected board. Rocky is run by the Rocky Enterprise Software
+  Foundation, with CIQ as its main commercial backer.
+
+If you already know and prefer Rocky, use Rocky. Support lasts until 2032 for
+the 9 series and about 2035 for the 10 series.
+
+Two things differ on EL compared with Debian/Ubuntu:
+- the mail log is `/var/log/maillog` rather than `/var/log/postfix.log`
+- on EL10, Postfix uses `lmdb:` tables instead of `hash:`, because RHEL 10
+  dropped Berkeley DB
+
+The installer handles both. You'll only notice them when reading logs or
+editing tables by hand.
+
 ## The port 25 problem
 
 Many cloud providers block **outbound** port 25 to stop spam. Inbound port 25

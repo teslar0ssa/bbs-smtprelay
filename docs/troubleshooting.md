@@ -2,14 +2,18 @@
 
 ## Where to look
 
+The mail log is `/var/log/maillog` on AlmaLinux/Rocky and
+`/var/log/postfix.log` on Debian/Ubuntu. It's called `$MAIL_LOG` below.
+
 | What | Command |
 |---|---|
-| Mail log (all of Postfix) | `tail -f /var/log/postfix.log` |
-| Only mail from the BBS | `grep postfix/bbs /var/log/postfix.log` |
-| Only deliveries to the BBS | `grep postfix/tobbs /var/log/postfix.log` |
+| Mail log (all of Postfix) | `tail -f $MAIL_LOG` |
+| Only mail from the BBS | `grep postfix/bbs $MAIL_LOG` |
+| Only deliveries to the BBS | `grep postfix/tobbs $MAIL_LOG` |
 | DKIM signer | `journalctl -u opendkim -n 50` |
 | Tunnel | `wg show` |
-| Firewall rules | `nft list table inet bbs_smtprelay` |
+| Firewall rules | `firewall-cmd --list-all --zone=bbs-tunnel` and `firewall-cmd --list-all` (firewalld), or `nft list table inet bbs_smtprelay` |
+| SELinux denials | `ausearch -m avc -ts recent` |
 | Config Postfix is using | `postconf -n` and `postconf -M` |
 
 ## Queue commands
@@ -69,6 +73,8 @@ The BBS isn't reaching the relay:
   **Diagnostics > States** for traffic to `10.99.0.1:2525`.
 - Check `wg show` for a handshake.
 - On the relay, run `tcpdump -ni wg0 port 2525` while the BBS sends.
+- If firewalld is running, check that `wg0` is in the `bbs-tunnel` zone with
+  `firewall-cmd --get-zone-of-interface=wg0`.
 
 **`Client host rejected: Access denied` on the BBS listener.**
 The connection didn't come from `BBS_IP` or the tunnel network. Usually
@@ -85,7 +91,7 @@ re-checks a failed address about 3 hours later. To clear the cache now:
 
 ```bash
 systemctl stop postfix
-rm /var/lib/postfix/verify_cache.db
+rm -f /var/lib/postfix/verify_cache.db /var/lib/postfix/verify_cache.lmdb
 systemctl start postfix
 ```
 
@@ -108,6 +114,27 @@ it) and run `postfix reload`:
 203.0.113.25/32    permit
 ```
 
+### SELinux (AlmaLinux/Rocky)
+
+**A service fails to start, or Postfix logs `bind ... Permission denied` or
+`connect ... Permission denied`.**
+Look for denials:
+
+```bash
+ausearch -m avc -ts recent
+```
+
+Some common causes:
+- **A port that isn't labelled.** The installer labels `BBS_RELAY_PORT`,
+  `BBS_SMTP_PORT` and the smarthost port as `smtp_port_t`, and 8891 as
+  `milter_port_t`. If you changed a port by hand, re-run `install.sh` or run
+  `semanage port -a -t smtp_port_t -p tcp <port>`.
+- **Files copied in by hand that kept the wrong label.** Run
+  `restorecon -Rv /etc/postfix /etc/opendkim`.
+
+Please don't turn SELinux off to "fix" it. Open an issue with the `ausearch`
+output instead, so the installer can handle it for everyone.
+
 ### Installer
 
 **`nothing is listening on SSH_PORT`.** `SSH_PORT` in `relay.conf` doesn't
@@ -115,3 +142,7 @@ match your SSH server. Fix it so the firewall won't lock you out.
 
 **`unbound did not answer a test query`.** Run `systemctl status unbound`.
 Another resolver may already be using 127.0.0.1:53.
+
+**`could not install epel-release`.** On RHEL itself (not Alma/Rocky), EPEL
+isn't in the default repositories. Enable it as its documentation describes,
+then re-run `install.sh`.

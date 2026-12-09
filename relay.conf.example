@@ -108,14 +108,16 @@ INET_PROTOCOLS="ipv4"
 # Largest message accepted, in bytes. 25 MB.
 MESSAGE_SIZE_LIMIT="26214400"
 
-# TLS certificate for inbound STARTTLS. Senders rarely verify MX certificates,
-# so the self-signed "snakeoil" pair works. See docs/install.md for certbot.
-TLS_CERT="/etc/ssl/certs/ssl-cert-snakeoil.pem"
-TLS_KEY="/etc/ssl/private/ssl-cert-snakeoil.key"
+# TLS certificate for inbound STARTTLS. Leave both empty and install.sh makes
+# a self-signed one for MAIL_HOSTNAME; senders rarely verify MX certificates,
+# so that is normal. To use a real one (e.g. from certbot), set both paths.
+TLS_CERT=""
+TLS_KEY=""
 
-# "yes": install an nftables ruleset allowing only SSH, SMTP (25), WireGuard,
-# and BBS relay traffic from the tunnel. Say "no" if you manage the firewall
-# yourself (e.g. with a Linode Cloud Firewall), but then make sure
-# BBS_RELAY_PORT is NOT reachable from the internet.
+# "yes": allow only SSH, SMTP (25), WireGuard, and BBS relay traffic from the
+# tunnel. Uses firewalld if it is running (AlmaLinux/Rocky default), otherwise
+# an nftables ruleset. Say "no" if you manage the firewall yourself (e.g. with
+# a Linode Cloud Firewall), but then make sure BBS_RELAY_PORT is NOT reachable
+# from the internet.
 MANAGE_FIREWALL="yes"
 SSH_PORT="22"

@@ -4,7 +4,11 @@
 # Edit relay.conf and re-run install.sh rather than changing this file;
 # hand edits are overwritten on the next run.
 
-compatibility_level = 3.6
+compatibility_level = ${COMPAT_LEVEL}
+${DISTRO_BLOCK}
+# Lookup table format. "hash" where Berkeley DB exists (Debian, Ubuntu, EL9);
+# "lmdb" on EL10, which no longer ships Berkeley DB.
+default_database_type = ${MAP_TYPE}
 
 # --- Identity -------------------------------------------------------------
 # myhostname is the name used in HELO/EHLO. It must match this server's
@@ -20,8 +24,8 @@ append_dot_mydomain = no
 # Only mail for this host itself (root, postmaster) is local, and it is
 # aliased away to ADMIN_EMAIL.
 mydestination = $myhostname, localhost
-alias_maps = hash:/etc/aliases
-alias_database = hash:/etc/aliases
+alias_maps = ${MAP_TYPE}:/etc/aliases
+alias_database = ${MAP_TYPE}:/etc/aliases
 
 # --- Networks -------------------------------------------------------------
 inet_interfaces = all
@@ -33,7 +37,7 @@ mynetworks = 127.0.0.0/8 [::1]/128 ${WG_TUNNEL_CIDR} ${BBS_IP}/32
 
 # --- Inbound: internet -> relay -> BBS ------------------------------------
 relay_domains = ${MAIL_DOMAINS}
-transport_maps = hash:/etc/postfix/transport
+transport_maps = ${MAP_TYPE}:/etc/postfix/transport
 
 smtpd_helo_required = yes
 disable_vrfy_command = yes
@@ -44,7 +48,7 @@ smtpd_recipient_restrictions =
 
 # Recipient verification: results are cached, so known users keep receiving
 # mail even while the BBS is briefly offline.
-address_verify_map = btree:$data_directory/verify_cache
+address_verify_map = ${CACHE_MAP_TYPE}:$data_directory/verify_cache
 unverified_recipient_reject_code = 550
 unverified_recipient_reject_reason = No such user on this BBS
 
@@ -58,7 +62,7 @@ mailbox_size_limit = 0
 ${POSTSCREEN_BLOCK}
 
 # --- Outbound: BBS -> relay -> internet -----------------------------------
-# 1990s mail software often omits Message-ID and Date, which Gmail requires.
+# Legacy mail software often omits Message-ID and Date, which Gmail requires.
 # Postfix adds them, but only for clients listed here.
 local_header_rewrite_clients = permit_mynetworks
 always_add_missing_headers = yes
@@ -81,12 +85,11 @@ smtpd_tls_key_file = ${TLS_KEY}
 smtpd_tls_security_level = may
 smtpd_tls_loglevel = 1
 smtpd_tls_received_header = yes
-smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+smtpd_tls_session_cache_database = ${CACHE_MAP_TYPE}:${data_directory}/smtpd_scache
 
-smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_tls_CAfile = ${CA_FILE}
 smtp_tls_loglevel = 1
-smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+smtp_tls_session_cache_database = ${CACHE_MAP_TYPE}:${data_directory}/smtp_scache
 
 # --- Logging --------------------------------------------------------------
-# One plain log file is friendlier than journalctl. Rotated by logrotate.
-maillog_file = /var/log/postfix.log
+${MAILLOG_BLOCK}

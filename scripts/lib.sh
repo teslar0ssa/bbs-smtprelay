@@ -28,12 +28,27 @@ load_config() {
     : "${DELIVERY_MODE:=direct}" "${DMARC_RUA:=postmaster@$PRIMARY_DOMAIN}"
 }
 
+# Package that provides a command, per distribution family.
+pkg_for() {
+    local el=0
+    [[ -f /etc/redhat-release ]] && el=1
+    case "$1" in
+        dig)   [[ $el == 1 ]] && echo "dnf install bind-utils" || echo "apt install bind9-dnsutils" ;;
+        swaks) [[ $el == 1 ]] && echo "dnf install epel-release && dnf install swaks" || echo "apt install swaks" ;;
+        *)     echo "install $1" ;;
+    esac
+}
+
 need() {
     local t
     for t in "$@"; do
-        command -v "$t" >/dev/null || die "'$t' is not installed (apt install ${PKG_HINT:-bind9-dnsutils swaks})"
+        command -v "$t" >/dev/null || die "'$t' is not installed ($(pkg_for "$t"))"
     done
 }
+
+# Where Postfix logs: its own file on Debian/Ubuntu, syslog's maillog on EL.
+# shellcheck disable=SC2034  # used by the scripts that source this file
+if [[ -f /var/log/postfix.log ]]; then MAIL_LOG=/var/log/postfix.log; else MAIL_LOG=/var/log/maillog; fi
 
 # This machine's public IPv4: $PUBLIC_IP if set, else the source address of
 # the default route (correct on a VPS; behind NAT, set PUBLIC_IP yourself).

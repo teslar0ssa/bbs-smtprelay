@@ -5,7 +5,7 @@
 #
 # Usage:
 #   ./scripts/test-send.sh outbound <to> [from]
-#       Pretend to be the BBS: send a bare, 1990s-style message (no Date, no
+#       Pretend to be the BBS: send a bare, legacy-style message (no Date, no
 #       Message-ID) to the BBS listener. The relay should add the missing
 #       headers, DKIM-sign it and deliver it. Send it to a Gmail address and
 #       use "Show original", or to an address from https://www.mail-tester.com
@@ -27,7 +27,7 @@ set -uo pipefail
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 load_config
-PKG_HINT=swaks need swaks
+need swaks
 
 usage() { sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
@@ -40,14 +40,14 @@ case "$CMD" in
     outbound)
         MSG="$(mktemp)"
         trap 'rm -f "$MSG"' EXIT
-        # Deliberately minimal headers, like old BBS software produces.
+        # Deliberately minimal headers, like legacy BBS software produces.
         printf 'From: Sysop <%s>\r\nTo: <%s>\r\nSubject: bbs-smtprelay outbound test %s\r\n\r\nThis message entered the relay on the BBS listener with no Date or\r\nMessage-ID header. If it arrived with DKIM=pass, the relay works.\r\n' \
             "$FROM" "$TO" "$STAMP" >"$MSG"
         echo "Sending as the BBS: 127.0.0.1:$BBS_RELAY_PORT, $FROM -> $TO"
         swaks --server "127.0.0.1:$BBS_RELAY_PORT" --helo bbs-test \
               --from "$FROM" --to "$TO" --data "@$MSG"
         echo
-        echo "Queued. Follow delivery with:  tail -f /var/log/postfix.log"
+        echo "Queued. Follow delivery with:  tail -f $MAIL_LOG"
         ;;
     inbound)
         echo "Delivering to the relay's port 25 for $TO"
@@ -55,7 +55,7 @@ case "$CMD" in
               --from "test@$MAIL_HOSTNAME" --to "$TO" \
               --header "Subject: bbs-smtprelay inbound test $STAMP"
         echo
-        echo "Queued. Watch it go to the BBS with:  grep tobbs /var/log/postfix.log | tail"
+        echo "Queued. Watch it go to the BBS with:  grep tobbs $MAIL_LOG | tail"
         ;;
     bbs)
         echo "Talking directly to the BBS at $BBS_IP:$BBS_SMTP_PORT"

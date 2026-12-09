@@ -132,7 +132,7 @@ Send a message from the BBS to an outside address, then check:
 
 - **Diagnostics > States**, filter on `2525`: a state from `192.168.1.20` to
   `10.99.0.1:2525`.
-- On the relay: `grep postfix/bbs /var/log/postfix.log | tail`
+- On the relay: `grep postfix/bbs /var/log/maillog | tail` (`/var/log/postfix.log` on Debian/Ubuntu)
 
 ## 10. Clean up after the cutover
 
