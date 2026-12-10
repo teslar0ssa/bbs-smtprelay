@@ -765,7 +765,16 @@ start_services() {
         systemctl restart "wg-quick@$WG_INTERFACE"
     fi
 
+    # "postfix check" creates any missing queue and data directories. On EL
+    # they can be created here for the first time, from this (unconfined)
+    # shell, which gives them the wrong SELinux label and stops Postfix from
+    # starting. Restore the policy's labels before starting it.
     postfix check
+    if command -v selinuxenabled >/dev/null && selinuxenabled; then
+        restorecon -R /var/spool/postfix /var/lib/postfix /etc/postfix /etc/aliases* \
+            /etc/opendkim /etc/opendkim.conf 2>/dev/null || true
+        [[ -e /var/log/maillog ]] && restorecon /var/log/maillog
+    fi
     systemctl enable --quiet postfix
     systemctl restart postfix
 

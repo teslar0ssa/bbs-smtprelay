@@ -131,6 +131,12 @@ Some common causes:
   `semanage port -a -t smtp_port_t -p tcp <port>`.
 - **Files copied in by hand that kept the wrong label.** Run
   `restorecon -Rv /etc/postfix /etc/opendkim`.
+- **`open lock file /var/lib/postfix/master.lock: ... Permission denied`.**
+  Postfix's data or queue directory has the generic `var_lib_t` label instead
+  of Postfix's own. Fix it with
+  `restorecon -Rv /var/lib/postfix /var/spool/postfix`, then
+  `systemctl restart postfix`. Current versions of `install.sh` do this
+  automatically.
 
 Please don't turn SELinux off to "fix" it. Open an issue with the `ausearch`
 output instead, so the installer can handle it for everyone.
