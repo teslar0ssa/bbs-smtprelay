@@ -9,6 +9,7 @@ looks them up and compares them.
 | Name | Type | Value | Purpose |
 |---|---|---|---|
 | `mx.yourbbs.org` | A | relay's IPv4 | The relay's name |
+| `mx.yourbbs.org` | TXT | `v=spf1 a -all` | SPF for the relay's own name (checked against its HELO) |
 | *(relay's IP)* | PTR | `mx.yourbbs.org` | Reverse DNS. Set at your VPS provider |
 | `yourbbs.org` | MX | `10 mx.yourbbs.org` | Where the world sends your mail |
 | `yourbbs.org` | TXT | `v=spf1 ip4:<relay IP> ~all` | SPF: who may send as you |
@@ -36,7 +37,7 @@ authentication.
    `test-send.sh inbound` / `bbs` / `rcpt-check` (see
    [testing.md](testing.md)). Nothing public has changed yet.
 2. **Publish the records that don't change mail flow:** the A record, PTR,
-   DKIM, and DMARC with `p=none`.
+   the relay hostname's SPF record, DKIM, and DMARC with `p=none`.
 3. **Add the relay to SPF** while keeping your current sender. For example,
    `v=spf1 ip4:<relay IP> include:<current provider> ~all`.
 4. **Switch outbound:** change the pfSense NAT rule

@@ -34,7 +34,10 @@ if [[ "$MODE" == print ]]; then
     head1 "Records for the relay itself"
     printf '  %-40s %-5s %s\n' "$MAIL_HOSTNAME." A "$IP"
     printf '  %-40s %-5s %s\n' "(reverse DNS of $IP)" PTR "$MAIL_HOSTNAME."
+    printf '  %-40s %-5s "%s"\n' "$MAIL_HOSTNAME." TXT "v=spf1 a -all"
     echo "  The PTR record is set at your VPS provider, not at your DNS host."
+    echo "  The TXT record is SPF for the relay's own name, which some receivers"
+    echo "  check against the name it announces itself with (HELO)."
 
     for d in $MAIL_DOMAINS; do
         head1 "Records for $d"
@@ -74,6 +77,14 @@ A="$(dig +short A "$MAIL_HOSTNAME" | tail -1)"
 if [[ "$A" == "$IP" ]]; then pass "A    $MAIL_HOSTNAME -> $IP"; else fail "A    $MAIL_HOSTNAME -> ${A:-nothing} (want $IP)"; fi
 PTR="$(dig +short -x "$IP" | head -1)"
 if [[ "${PTR%.}" == "$MAIL_HOSTNAME" ]]; then pass "PTR  $IP -> $MAIL_HOSTNAME"; else fail "PTR  $IP -> ${PTR:-nothing} (want $MAIL_HOSTNAME)"; fi
+HSPF="$(dig +short TXT "$MAIL_HOSTNAME" | tr -d '"' | grep -i '^v=spf1' || true)"
+if [[ -z "$HSPF" ]]; then
+    note "SPF  no SPF record on $MAIL_HOSTNAME (recommended: \"v=spf1 a -all\")"
+elif [[ "$HSPF" == *" a "* || "$HSPF" == *" a" || "$HSPF" == *"ip4:$IP"* ]]; then
+    pass "SPF  $MAIL_HOSTNAME: $HSPF"
+else
+    fail "SPF  $MAIL_HOSTNAME does not cover $IP: $HSPF"
+fi
 
 for d in $MAIL_DOMAINS; do
     head1 "$d"
