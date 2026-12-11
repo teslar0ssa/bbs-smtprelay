@@ -29,8 +29,8 @@ flowchart LR
 
 ## Built for The Major BBS v10
 
-bbs-smtprelay was designed and tested against **The Major BBS v10**, running
-behind pfSense with the relay on a Linode VPS.
+bbs-smtprelay was designed and tested against **[The Major BBS v10](https://www.themajorbbs.com/)**, 
+running behind pfSense with the relay on a Linode VPS.
 
 Nothing in it is specific to MBBS, though. It may also be useful for any
 board or legacy mail system that can hand off plain SMTP, either to a host you
