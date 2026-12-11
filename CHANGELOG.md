@@ -3,6 +3,16 @@
 All notable changes to bbs-smtprelay. Versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-11
+
+### Fixed
+
+- Mail to bare local names (`root`, `postmaster`, and Postfix's own warnings
+  and bounce notices) went to the BBS instead of `ADMIN_EMAIL`, because
+  `myorigin` completed them with the BBS domain. `myorigin` is now
+  `$myhostname`, so they're delivered locally and aliased to `ADMIN_EMAIL`.
+  Re-run `install.sh` to apply.
+
 ## [0.1.0] - 2026-12-11
 
 First release, in production for a Major BBS v10 system behind pfSense, with

@@ -15,7 +15,10 @@ default_database_type = ${MAP_TYPE}
 # reverse DNS (PTR) record or Gmail and others will distrust the mail.
 myhostname = ${MAIL_HOSTNAME}
 mydomain = ${PRIMARY_DOMAIN}
-myorigin = $mydomain
+# Bare names (root, postmaster, cron mail) become name@$myhostname, which is
+# delivered locally and aliased to ADMIN_EMAIL. Using $mydomain here would send
+# them to the BBS, because the BBS domain is a relay domain.
+myorigin = $myhostname
 smtpd_banner = $myhostname ESMTP
 biff = no
 append_dot_mydomain = no

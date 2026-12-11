@@ -151,7 +151,7 @@ CHANGELOG.md                what changed in each release
 
 ## Status
 
-**v0.1.0**: in production at one site. See [CHANGELOG.md](CHANGELOG.md).
+**v0.1.1**: in production at one site. See [CHANGELOG.md](CHANGELOG.md).
 What has been tested:
 
 - The generated configuration was run end to end on a Debian-family sandbox:
