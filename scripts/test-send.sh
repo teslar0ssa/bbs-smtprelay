@@ -68,9 +68,12 @@ case "$CMD" in
         OUT="$(swaks --server "$BBS_IP:$BBS_SMTP_PORT" --helo "$MAIL_HOSTNAME" \
                      --from "test@$MAIL_HOSTNAME" --to "$TO" --quit-after RCPT 2>&1)"
         echo "$OUT" | grep -E '^(<-|<\*\*|\*\*\*)'
-        if grep -qE '^<\*\* +5[0-9][0-9]' <<<"$OUT"; then
+        # Judge only the reply to RCPT TO: some BBS mail servers reject EHLO
+        # with a 5xx too, which says nothing about recipients.
+        RCPT_REPLY="$(awk '/^ *-> RCPT TO/ {getline; print; exit}' <<<"$OUT")"
+        if grep -qE '^<\*\* +5[0-9][0-9]' <<<"$RCPT_REPLY"; then
             pass "the BBS rejects unknown users at RCPT: VERIFY_RECIPIENTS=\"yes\" will work"
-        elif grep -qE '^<- +250' <<<"$OUT"; then
+        elif grep -qE '^<- +250' <<<"$RCPT_REPLY"; then
             note "the BBS accepted $TO. If that user really doesn't exist, set VERIFY_RECIPIENTS=\"no\""
             hint "(otherwise the relay accepts mail for anyone and the BBS bounces it later)."
         else
