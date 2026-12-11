@@ -47,6 +47,8 @@ example:
   **Maximus**, when paired with gateway software that sends internet mail over
   SMTP
 
+[docs/bbs-notes.md](docs/bbs-notes.md) has the details of how MBBS v10 handles
+mail, and a short checklist for working out the same things on your own BBS.
 If you run it with one of these, or anything else, please open an issue with
 what worked and what didn't. Notes from other packages are very welcome.
 
@@ -59,9 +61,9 @@ what worked and what didn't. Notes from other packages are very welcome.
   you usually can't change it.
 - **Free inbound forwarders are going away.** GhettoSMTP accepted mail on
   port 25 and forwarded it to a non-standard port on home and colo servers.
-  It shuts down on **December 31, 2026**, and it recommended running your own
-  relay on a small cloud instance. This project is that relay, packaged so
-  any sysop can set one up.
+  It announced it would end all service on December 31, 2026, and it
+  recommended running your own relay on a small cloud instance. This project
+  is that relay, packaged so any sysop can set one up.
 
 ## Features
 
@@ -90,7 +92,9 @@ what worked and what didn't. Notes from other packages are very welcome.
     or 10 works too if you enable EPEL yourself.
   - **Debian 12/13** or **Ubuntu 22.04/24.04/26.04**.
 - A domain whose DNS you control, and the ability to set **reverse DNS** for
-  the server's IP. Most VPS providers let you do this.
+  the server's IP. Most VPS providers let you do this. If your main domain's
+  mail is hosted elsewhere (Microsoft 365, Google Workspace), give the BBS a
+  subdomain such as `bbs.example.com`. See [docs/dns.md](docs/dns.md).
 - Something at the BBS site that can run **WireGuard**: pfSense, OPNsense, a
   Linux VM, and so on. [docs/pfsense.md](docs/pfsense.md) covers pfSense.
 - A BBS that sends plain SMTP, either to a host you can configure or straight
@@ -128,6 +132,8 @@ The full walkthrough is in [docs/install.md](docs/install.md).
 | [docs/dns.md](docs/dns.md) | DNS records and how to cut over from your old setup safely |
 | [docs/testing.md](docs/testing.md) | Testing each leg, and reading Gmail's verdict |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Logs, queue commands, SELinux, common failures |
+| [docs/bbs-notes.md](docs/bbs-notes.md) | How The Major BBS v10 handles mail, and what to check on other BBS software |
+| [docs/uninstall.md](docs/uninstall.md) | Moving the relay to a new server, or removing it |
 
 ## Repository layout
 
@@ -140,11 +146,13 @@ scripts/dns-records.sh      print or --check the DNS records
 scripts/test-send.sh        send test mail through each leg
 scripts/status.sh           health check and "where am I" summary of the rollout
 docs/                       the guides above
+CHANGELOG.md                what changed in each release
 ```
 
 ## Status
 
-Pre-release. What has been tested so far:
+**v0.1.0**: in production at one site. See [CHANGELOG.md](CHANGELOG.md).
+What has been tested:
 
 - The generated configuration was run end to end on a Debian-family sandbox:
   - inbound relay to a mock BBS, with STARTTLS

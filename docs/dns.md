@@ -4,6 +4,31 @@ On the relay, `./scripts/dns-records.sh` prints the exact records for your
 setup, with your IP and DKIM key filled in. `./scripts/dns-records.sh --check`
 looks them up and compares them.
 
+## Main domain hosted elsewhere? Use a subdomain
+
+If your main domain's mail lives with Microsoft 365, Google Workspace or
+another provider, don't move it. Give the BBS its own subdomain, such as
+`bbs.example.com`, and name the relay inside it, such as
+`mx0.bbs.example.com`:
+
+```bash
+MAIL_DOMAINS="bbs.example.com"         # only the subdomain, never example.com
+MAIL_HOSTNAME="mx0.bbs.example.com"
+ADMIN_EMAIL="you@example.com"          # a mailbox at your main provider
+DMARC_RUA="dmarc@example.com"
+```
+
+- Put **only the subdomain** in `MAIL_DOMAINS`. If the main domain were listed
+  there, the relay would route its mail to the BBS, and BBS users' mail to
+  your main mailboxes would loop back instead of reaching them.
+- The subdomain gets its own MX, SPF, DMARC and DKIM records, all published at
+  or under `bbs.example.com`. They're independent of the main domain's
+  records, so don't change those.
+- The subdomain's own DMARC record overrides the main domain's policy for
+  it, including any `sp=` subdomain policy.
+- DMARC reports can go to a mailbox on the main domain without any extra DNS
+  record, because the main domain is the subdomain's parent.
+
 ## The records
 
 | Name | Type | Value | Purpose |
@@ -31,7 +56,9 @@ Notes:
 ## Cutover order
 
 The goal is no lost mail and no window where outbound mail fails
-authentication.
+authentication. Inbound (the MX) and outbound (the NAT rule) are independent,
+so you can switch them in either order. For example, you can switch inbound
+while you wait for your provider to open outbound port 25.
 
 1. **Build and test the relay first.** Do `install.sh`, the tunnel, and
    `test-send.sh inbound` / `bbs` / `rcpt-check` (see
@@ -45,9 +72,10 @@ authentication.
    check "Show original" for SPF, DKIM and DMARC **PASS**.
 5. **Lower the MX TTL** to 300 seconds, a day before the switch.
 6. **Switch inbound:** replace the MX records (e.g.
-   `in1/in2.ghettosmtp.com`) with `10 mx.yourbbs.org`. Leave the old
-   forwarding path working for a few days. Senders with cached DNS will keep
-   using it, and GhettoSMTP runs until December 31, 2026.
+   `in1/in2.ghettosmtp.com`) with `10 mx.yourbbs.org`. If your old inbound
+   service still works, leave its forwarding path in place for a day or two,
+   because senders with cached DNS keep using it. You can tell when it's idle
+   from the state count on its pfSense rule.
 7. **Clean up** after a few days:
    - remove the old WAN port forward
    - drop the old provider from SPF

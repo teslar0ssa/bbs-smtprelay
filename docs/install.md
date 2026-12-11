@@ -42,7 +42,7 @@ Each setting is explained in the file. The ones you must set:
 
 | Setting | Example | Notes |
 |---|---|---|
-| `MAIL_DOMAINS` | `yourbbs.org` | Space-separated if more than one |
+| `MAIL_DOMAINS` | `yourbbs.org` | Space-separated if more than one. Main domain hosted elsewhere? Use a subdomain ([dns.md](dns.md)) |
 | `MAIL_HOSTNAME` | `mx.yourbbs.org` | Must match the A and PTR records |
 | `ADMIN_EMAIL` | `you@gmail.com` | Gets the relay's own warnings; must not depend on the relay |
 | `BBS_IP` | `192.168.1.20` | The BBS's LAN address |
