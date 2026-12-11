@@ -583,8 +583,15 @@ configure_opendkim() {
         keydir="$ROOT/etc/opendkim/keys/$d"
         if [[ ! -f "$keydir/$DKIM_SELECTOR.private" ]]; then
             mkdir -p "$keydir"
-            opendkim-genkey -b 2048 -h rsa-sha256 -r -s "$DKIM_SELECTOR" -d "$d" -D "$keydir"
+            opendkim-genkey -b 2048 -r -s "$DKIM_SELECTOR" -d "$d" -D "$keydir"
             info "generated DKIM key $DKIM_SELECTOR for $d"
+        fi
+        # Early versions of this installer asked opendkim-genkey for
+        # "h=rsa-sha256", which is not a valid DKIM hash name (it should be
+        # "sha256"). Fix the published-record file; the key itself is fine.
+        if grep -q 'h=rsa-sha256' "$keydir/$DKIM_SELECTOR.txt" 2>/dev/null; then
+            sed -i 's/h=rsa-sha256/h=sha256/' "$keydir/$DKIM_SELECTOR.txt"
+            warn "corrected the DKIM DNS record for $d (h=rsa-sha256 -> h=sha256). Republish it: ./scripts/dns-records.sh"
         fi
         chmod 0700 "$keydir"
         chmod 0600 "$keydir/$DKIM_SELECTOR.private"

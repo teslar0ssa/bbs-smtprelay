@@ -150,6 +150,9 @@ for d in $MAIL_DOMAINS; do
         pass "$DKIM_SELECTOR._domainkey.$d is published and matches the private key"
     elif grep -qiE 'record not found|no key|NXDOMAIN' <<<"$r"; then
         fail "$DKIM_SELECTOR._domainkey.$d is not in DNS yet (./scripts/dns-records.sh shows the record)"; dkim_ok=0
+    elif grep -q "unknown hash" <<<"$r"; then
+        fail "$DKIM_SELECTOR._domainkey.$d has an invalid h= tag ($(grep -o "unknown hash '[^']*'" <<<"$r"))"
+        hint "git pull && ./install.sh, then republish the record ./scripts/dns-records.sh prints."; dkim_ok=0
     elif grep -q 'unexpected reply class/type' <<<"$r"; then
         fail "could not look up $DKIM_SELECTOR._domainkey.$d (DNS lookup failed, not necessarily missing)"; dkim_ok=0
     else

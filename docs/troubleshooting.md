@@ -44,6 +44,12 @@ Check Show original:
   `/etc/postfix/sender_canonical`.
 - **DKIM fail with a smarthost.** The provider's link or open tracking
   rewrote the message. Turn tracking off.
+- **`opendkim-testkey` says `unknown hash 'rsa-sha256'`.** Installs from
+  before mid-December 2026 published the DKIM record with an invalid
+  `h=rsa-sha256` tag, which can make receivers reject the signature. Run
+  `git pull && ./install.sh` (it corrects the record file to `h=sha256`),
+  then republish the TXT record exactly as `./scripts/dns-records.sh` prints
+  it. The key itself doesn't change.
 - **The key in DNS doesn't match.** Run
   `opendkim-testkey -d yourbbs.org -s bbs1 -vvv` and
   `./scripts/dns-records.sh --check`.

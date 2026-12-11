@@ -119,7 +119,14 @@ for d in $MAIL_DOMAINS; do
         if [[ -z "$GOT" ]]; then
             fail "DKIM no record at $DKIM_SELECTOR._domainkey.$d"
         elif [[ "$GOT" == *"p=$WANTKEY"* ]]; then
-            pass "DKIM $DKIM_SELECTOR._domainkey.$d matches this relay's key"
+            # The optional h= tag lists allowed hashes; it must include sha256.
+            HTAG="$(sed -n 's/^\(.*;\)\{0,1\}h=\([^;]*\).*/\2/p' <<<"$GOT")"
+            if [[ -n "$HTAG" && ":$HTAG:" != *":sha256:"* ]]; then
+                fail "DKIM $DKIM_SELECTOR._domainkey.$d has h=$HTAG, which does not allow sha256"
+                hint "Republish the record exactly as ./scripts/dns-records.sh prints it (h=sha256)."
+            else
+                pass "DKIM $DKIM_SELECTOR._domainkey.$d matches this relay's key"
+            fi
         else
             fail "DKIM $DKIM_SELECTOR._domainkey.$d exists but does not match this relay's key"
         fi
