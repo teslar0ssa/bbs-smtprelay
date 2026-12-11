@@ -50,28 +50,59 @@ else
 fi
 
 head1 "Outbound SMTP"
+# smtp_banner HOST PORT: connect over IPv4 (the relay only sends over IPv4 by
+# default) and set SMTP_BANNER to the server's first line, or SMTP_ERR to why
+# that failed. Returns 0 on a banner.
 smtp_banner() {
-    # Print the first line a server sends, or nothing on failure.
-    timeout 10 bash -c "exec 3<>/dev/tcp/$1/$2 && IFS= read -r -t 8 line <&3 && printf '%s' \"\$line\"" 2>/dev/null
+    local host="$1" port="$2" ip rc
+    SMTP_BANNER=""; SMTP_ERR=""; SMTP_IP=""
+    if [[ "$host" =~ ^[0-9.]+$ ]]; then
+        ip="$host"
+    else
+        ip="$(dig +short A "$host" | grep -E '^[0-9.]+$' | head -1)"
+    fi
+    if [[ -z "$ip" ]]; then
+        SMTP_ERR="could not resolve $host to an IPv4 address"
+        return 1
+    fi
+    SMTP_IP="$ip"
+    SMTP_BANNER="$(timeout 10 bash -c "exec 3<>/dev/tcp/$ip/$port && IFS= read -r -t 8 line <&3 && printf '%s' \"\$line\"" 2>/tmp/preflight.$$)"
+    rc=$?
+    if [[ "$SMTP_BANNER" == 220* ]]; then
+        rm -f /tmp/preflight.$$
+        return 0
+    fi
+    if [[ "$rc" == 124 ]]; then
+        SMTP_ERR="connection timed out (packets are being dropped: a provider block or a firewall)"
+    elif grep -qi refused /tmp/preflight.$$; then
+        SMTP_ERR="connection refused"
+    elif [[ -n "$SMTP_BANNER" ]]; then
+        SMTP_ERR="unexpected greeting: $SMTP_BANNER"
+    else
+        SMTP_ERR="$(tr -d '\n' </tmp/preflight.$$ | sed 's/^.*: //')"
+        [[ -n "$SMTP_ERR" ]] || SMTP_ERR="no greeting received"
+    fi
+    rm -f /tmp/preflight.$$
+    return 1
 }
 
-B="$(smtp_banner gmail-smtp-in.l.google.com 25)"
-if [[ "$B" == 220* ]]; then
-    pass "outbound port 25 is open (Gmail answered)"
+if smtp_banner gmail-smtp-in.l.google.com 25; then
+    pass "outbound port 25 is open (Gmail at $SMTP_IP answered over IPv4)"
     DIRECT_OK=1
 else
-    fail "cannot reach Gmail on port 25: your provider is blocking outbound SMTP"
+    fail "cannot reach Gmail ${SMTP_IP:+at $SMTP_IP }on port 25 over IPv4: $SMTP_ERR"
     hint "Linode: open a support ticket asking for SMTP restrictions to be lifted"
-    hint "(set the reverse DNS first), or use DELIVERY_MODE=\"smarthost\"."
+    hint "(set the reverse DNS first). If they already lifted them, reboot the"
+    hint "Linode, and check that your Cloud Firewall's OUTBOUND policy is Accept."
+    hint "Or use DELIVERY_MODE=\"smarthost\"."
     DIRECT_OK=0
 fi
 
 if [[ "$DELIVERY_MODE" == smarthost && -n "${SMARTHOST_HOST:-}" ]]; then
-    B="$(smtp_banner "$SMARTHOST_HOST" "${SMARTHOST_PORT:-2525}")"
-    if [[ "$B" == 220* ]]; then
+    if smtp_banner "$SMARTHOST_HOST" "${SMARTHOST_PORT:-2525}"; then
         pass "smarthost $SMARTHOST_HOST:${SMARTHOST_PORT:-2525} answers"
     else
-        fail "cannot reach smarthost $SMARTHOST_HOST:${SMARTHOST_PORT:-2525}"
+        fail "cannot reach smarthost $SMARTHOST_HOST:${SMARTHOST_PORT:-2525}: $SMTP_ERR"
     fi
 fi
 
