@@ -113,6 +113,7 @@ sudo ./install.sh
 ./scripts/dns-records.sh        # records to publish
 ./scripts/dns-records.sh --check
 ./scripts/test-send.sh outbound you@gmail.com
+./scripts/status.sh             # health check, and what is left to do
 ```
 
 The full walkthrough is in [docs/install.md](docs/install.md).
@@ -137,6 +138,7 @@ templates/                  config templates the installer fills in
 scripts/preflight.sh        port 25, reverse DNS and blocklist checks
 scripts/dns-records.sh      print or --check the DNS records
 scripts/test-send.sh        send test mail through each leg
+scripts/status.sh           health check and "where am I" summary of the rollout
 docs/                       the guides above
 ```
 

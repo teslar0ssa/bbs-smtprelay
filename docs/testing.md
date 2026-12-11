@@ -5,6 +5,21 @@ you where to look. All commands run on the relay, from the repo directory. `$MAI
 `/var/log/maillog` on AlmaLinux/Rocky and `$MAIL_LOG` on
 Debian/Ubuntu.
 
+## Quick health check
+
+At any point, this checks everything at once (services, ports, Postfix, DKIM,
+DNS, the tunnel, the BBS, outbound port 25, the queue and recent activity) and
+ends with which rollout steps are done and what to do next:
+
+```bash
+./scripts/status.sh
+OLD_INBOUND_PORT=2525 ./scripts/status.sh   # also check whether your old inbound
+                                            # port forward is still open
+```
+
+It's read-only and safe to run as often as you like. The sections below test
+each leg by hand.
+
 ## 1. Tunnel and BBS
 
 ```bash

@@ -1,5 +1,6 @@
 # Shared helpers for the scripts in this directory. Source it, don't run it.
-# shellcheck shell=bash source-path=SCRIPTDIR
+# Variables set here are read by the scripts that source this file.
+# shellcheck shell=bash source-path=SCRIPTDIR disable=SC2034
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPTS_DIR")"
@@ -35,6 +36,7 @@ pkg_for() {
     case "$1" in
         dig)   [[ $el == 1 ]] && echo "dnf install bind-utils" || echo "apt install bind9-dnsutils" ;;
         swaks) [[ $el == 1 ]] && echo "dnf install epel-release && dnf install swaks" || echo "apt install swaks" ;;
+        ss)    [[ $el == 1 ]] && echo "dnf install iproute" || echo "apt install iproute2" ;;
         *)     echo "install $1" ;;
     esac
 }
@@ -47,7 +49,6 @@ need() {
 }
 
 # Where Postfix logs: its own file on Debian/Ubuntu, syslog's maillog on EL.
-# shellcheck disable=SC2034  # used by the scripts that source this file
 if [[ -f /var/log/postfix.log ]]; then MAIL_LOG=/var/log/postfix.log; else MAIL_LOG=/var/log/maillog; fi
 
 # This machine's public IPv4: $PUBLIC_IP if set, else the source address of
@@ -66,4 +67,40 @@ dkim_record() {
     local f="${KEY_ROOT:-}/etc/opendkim/keys/$1/$DKIM_SELECTOR.txt"
     [[ -r "$f" ]] || return 1
     grep -o '"[^"]*"' "$f" | tr -d '"\n'
+}
+
+# smtp_banner HOST PORT: connect over IPv4 (the relay only sends over IPv4 by
+# default) and set SMTP_BANNER to the server's first line, or SMTP_ERR to why
+# that failed. Returns 0 on a banner.
+smtp_banner() {
+    local host="$1" port="$2" ip rc
+    SMTP_BANNER=""; SMTP_ERR=""; SMTP_IP=""
+    if [[ "$host" =~ ^[0-9.]+$ ]]; then
+        ip="$host"
+    else
+        ip="$(dig +short A "$host" | grep -E '^[0-9.]+$' | head -1)"
+    fi
+    if [[ -z "$ip" ]]; then
+        SMTP_ERR="could not resolve $host to an IPv4 address"
+        return 1
+    fi
+    SMTP_IP="$ip"
+    SMTP_BANNER="$(timeout 10 bash -c "exec 3<>/dev/tcp/$ip/$port && IFS= read -r -t 8 line <&3 && printf '%s' \"\$line\"" 2>/tmp/preflight.$$)"
+    rc=$?
+    if [[ "$SMTP_BANNER" == 220* ]]; then
+        rm -f /tmp/preflight.$$
+        return 0
+    fi
+    if [[ "$rc" == 124 ]]; then
+        SMTP_ERR="connection timed out (packets are being dropped: a provider block or a firewall)"
+    elif grep -qi refused /tmp/preflight.$$; then
+        SMTP_ERR="connection refused"
+    elif [[ -n "$SMTP_BANNER" ]]; then
+        SMTP_ERR="unexpected greeting: $SMTP_BANNER"
+    else
+        SMTP_ERR="$(tr -d '\n' </tmp/preflight.$$ | sed 's/^.*: //')"
+        [[ -n "$SMTP_ERR" ]] || SMTP_ERR="no greeting received"
+    fi
+    rm -f /tmp/preflight.$$
+    return 1
 }
