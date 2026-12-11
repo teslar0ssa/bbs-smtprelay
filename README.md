@@ -153,10 +153,12 @@ Pre-release. What has been tested so far:
   - postscreen deny list
   - a header-less message getting `Message-ID`, `Date` and a DKIM signature
     that verifies
-- The AlmaLinux/Rocky 9 and 10 configuration renders cleanly and passes
-  Postfix's checks, with the right map types and parameter names for each.
-  The EL-only install steps (dnf/EPEL, SELinux labels, firewalld) are written
-  but haven't been run on a real EL host yet.
+- **AlmaLinux 10.3 on a Linode Nanode:** a full install with SELinux
+  enforcing. All services start and survive a reboot, and the local resolver
+  setting persists. That first real run found an SELinux labelling bug, now
+  fixed.
+- AlmaLinux/Rocky 9 configuration renders cleanly and passes Postfix's
+  checks, but hasn't been installed on a real EL9 host yet.
 
 The first production deployment (Major BBS v10, pfSense, AlmaLinux on Linode)
 is underway, and this section will be updated as it goes.
