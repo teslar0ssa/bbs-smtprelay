@@ -268,11 +268,14 @@ if [[ -r "$MAIL_LOG" ]]; then
     first="$(head -1 "$MAIL_LOG" | awk '{print $1, $2, $3}')"
     echo "  From $MAIL_LOG, since ${first:-the start of the log}:"
     cnt() { grep -cE "$1" "$MAIL_LOG" 2>/dev/null || true; }
-    n_bbs_in="$(cnt 'postfix/bbs/smtpd\[[0-9]+\]: [0-9A-F]+: client=')"
+    # Only count connections from the BBS itself, not test-send.sh on localhost.
+    n_bbs_in="$(grep -E 'postfix/bbs/smtpd\[[0-9]+\]: [0-9A-F]+: client=' "$MAIL_LOG" 2>/dev/null \
+                | grep -vc 'client=localhost\[' || true)"
     printf '  %-44s %s\n' \
         "Delivered to the BBS (inbound)"            "$(cnt 'postfix/tobbs/smtp\[.*status=sent')" \
         "Deferred to the BBS (will retry)"          "$(cnt 'postfix/tobbs/smtp\[.*status=deferred')" \
         "Received from the BBS (outbound)"          "$n_bbs_in" \
+        "Test messages via test-send.sh"            "$(cnt 'postfix/bbs/smtpd\[[0-9]+\]: [0-9A-F]+: client=localhost\[')" \
         "Delivered to the internet"                 "$(cnt 'postfix/smtp\[.*status=sent')" \
         "Deferred to the internet (will retry)"     "$(cnt 'postfix/smtp\[.*status=deferred')" \
         "Bounced"                                   "$(cnt 'status=bounced')" \
@@ -336,6 +339,10 @@ elif [[ "$F_OLD_OPEN" == yes ]]; then echo "delete the old inbound port forward 
 elif [[ "$F_SPF_APPRIVER" == 1 ]]; then echo "remove the AppRiver include from SPF."
 elif [[ "$F_DMARC_POLICY" == none ]]; then echo "after a couple of weeks of clean DMARC reports, move DMARC to p=quarantine and SPF to -all."
 else echo "nothing. The relay is fully in service."
+fi
+if [[ "$F_OLD_OPEN" == unknown && "$F_MX" == yes ]]; then
+    printf '  %sAlso:%s if you had an old inbound port forward (e.g. for GhettoSMTP), remove it once\n' "$C_BOLD" "$C_OFF"
+    echo "        the MX change has settled. Check it with: OLD_INBOUND_PORT=<port> ./scripts/status.sh"
 fi
 echo
 echo "  $PASS ok, $WARN warnings, $FAIL failures"

@@ -155,15 +155,23 @@ Pre-release. What has been tested so far:
   - postscreen deny list
   - a header-less message getting `Message-ID`, `Date` and a DKIM signature
     that verifies
-- **AlmaLinux 10.3 on a Linode Nanode:** a full install with SELinux
-  enforcing. All services start and survive a reboot, and the local resolver
-  setting persists. That first real run found an SELinux labelling bug, now
-  fixed.
-- AlmaLinux/Rocky 9 configuration renders cleanly and passes Postfix's
-  checks, but hasn't been installed on a real EL9 host yet.
+- **In production:** The Major BBS v10 behind pfSense, with the relay on
+  AlmaLinux 10.3 (SELinux enforcing) on a Linode Nanode:
+  - inbound mail arrives through the relay's MX and is delivered to the BBS
+    over WireGuard; unknown users are refused up front, and bots are turned
+    away by postscreen
+  - outbound mail from the BBS (plain text, no Message-ID, legacy Date
+    format) leaves with an added Message-ID, a DKIM signature and TLS 1.3,
+    and passes SPF, DKIM and DMARC. It scores 10/10 on mail-tester.com and
+    Gmail accepts it. Through the previous relay, Gmail rejected it.
 
-The first production deployment (Major BBS v10, pfSense, AlmaLinux on Linode)
-is underway, and this section will be updated as it goes.
+  That deployment found and fixed an SELinux labelling bug, an invalid
+  DKIM `h=` tag, and two helper-script false positives.
+- AlmaLinux/Rocky 9 configuration renders cleanly and passes Postfix's
+  checks, but hasn't been installed on a real EL9 host yet. Debian and
+  Ubuntu have been tested in a sandbox, not yet in production.
+
+Reports from other BBS packages and distributions are welcome.
 
 ## License
 
